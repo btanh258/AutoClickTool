@@ -149,7 +149,9 @@ class Startup {
         portable.mkdir()
         self.exe = self.exe.rename(portable / self.exe.name)
         self.config = self.config.rename(portable / self.config.name)
-        install = self.root / "LocalAppData" / "AutoClickTool"
+        # LOCALAPPDATA may use a DOS short name or another noncanonical path.
+        # Exercise equivalent spellings even on volumes without short names.
+        install = self.root / "Downloads" / ".." / "LocalAppData" / "AutoClickTool"
         self.assertEqual(self.update(install=install).returncode, 0)
         self.assertTrue(self.exe.exists())
         self.assertTrue((install / self.exe.name).exists())

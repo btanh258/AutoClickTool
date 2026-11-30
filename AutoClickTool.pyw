@@ -79,7 +79,7 @@ except Exception:
 ctk.set_appearance_mode("System")
 ctk.set_default_color_theme("blue")
 
-VERSION = "1.2.1"
+VERSION = "1.2.2"
 REPO = "btanh258/AutoClickTool"
 RELEASES_API = f"https://api.github.com/repos/{REPO}/releases/latest"
 RELEASES_PAGE = f"https://github.com/{REPO}/releases"
@@ -353,7 +353,7 @@ def prepare_update(package, kind, current_exe):
     target = current.parent
     exe_name = current.name
     if kind == "zip" and not (target / "_internal").is_dir():
-        target = _get_install_dir()
+        target = _get_install_dir().resolve()
         exe_name = UPDATE_ASSET_NAME
     work = None
     try:
@@ -413,7 +413,7 @@ def acknowledge_update():
     work = os.environ.pop("AUTOCLICKTOOL_UPDATE_WORK", "")
     if getattr(sys, "frozen", False) and work:
         directory = Path(work).resolve()
-        if directory.parent == Path(APP_DIR) and directory.name.startswith(".autoclick-update-"):
+        if directory.parent == Path(APP_DIR).resolve() and directory.name.startswith(".autoclick-update-"):
             (directory / "ready").touch(exist_ok=False)
 
 
