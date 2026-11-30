@@ -48,6 +48,7 @@ import ctypes
 import hashlib
 import json
 import os
+from pathlib import Path
 import shutil
 import subprocess
 import sys
@@ -78,7 +79,7 @@ except Exception:
 ctk.set_appearance_mode("System")
 ctk.set_default_color_theme("blue")
 
-VERSION = "1.2.0"
+VERSION = "1.2.1"
 REPO = "btanh258/AutoClickTool"
 RELEASES_API = f"https://api.github.com/repos/{REPO}/releases/latest"
 RELEASES_PAGE = f"https://github.com/{REPO}/releases"
@@ -97,17 +98,6 @@ APP_DIR = get_app_dir()
 CONFIG_FILE = os.path.join(APP_DIR, "AutoClickTool_config.json")
 
 
-def _cleanup_old_app_dir():
-    """Xoa thu muc app cu (.old) sau khi cap nhat doi thu muc: app moi
-    da mo len duoc thi thu muc cu khong con ai dung nua."""
-    if not getattr(sys, "frozen", False):
-        return
-    old_dir = APP_DIR + ".old"
-    if os.path.isdir(old_dir):
-        shutil.rmtree(old_dir, ignore_errors=True)
-
-
-_cleanup_old_app_dir()
 # Ban cu luu config theo thu muc hien tai: doc thu de chuyen sang cho moi.
 LEGACY_CONFIG_FILE = os.path.join(os.getcwd(), "AutoClickTool_config.json")
 
@@ -213,7 +203,7 @@ def _send_input_move_to(x, y):
         ny = int(round((y - vy) * 65535 / (vh - 1)))
         nx = max(0, min(65535, nx))
         ny = max(0, min(65535, ny))
-        return _send_input(nx, ny, 0x0001 | 0x8000)  # MOVE | ABSOLUTE
+        return _send_input(nx, ny, 0x0001 | 0x8000 | 0x4000)  # MOVE | ABSOLUTE | VIRTUALDESK
     except Exception:
         return False
 
@@ -352,208 +342,79 @@ def download_asset(url, destination, timeout=60, progress=None,
         return None
     return destination
 
-_UPDATE_SCRIPT = r"""@echo off
-setlocal
-set "OLD={old}"
-set "NEW={new}"
-set /a tries=0
-:retry
-set /a tries+=1
-move /y "%NEW%" "%OLD%" >nul 2>&1
-if not errorlevel 1 goto swapped
-if %tries% GEQ 60 goto failed
-ping -n 2 127.0.0.1 >nul
-goto retry
-:failed
-start "" "%OLD%"
-del "%~f0" >nul 2>&1
-exit /b 1
-:swapped
-del "%NEW%" >nul 2>&1
-start "" "%OLD%"
-del "%~f0" >nul 2>&1
-exit /b 0
-"""
-
-_UPDATE_ZIP_SCRIPT = r"""@echo off
-setlocal
-set "OLD_DIR={old_dir}"
-set "NEW_DIR={new_dir}"
-set "EXE_NAME=AutoClickTool.exe"
-rmdir /s /q "%OLD_DIR%.old" >nul 2>&1
-set /a tries=0
-:retry
-set /a tries+=1
-move /y "%OLD_DIR%" "%OLD_DIR%.old" >nul 2>&1
-if not errorlevel 1 goto swapped
-if %tries% GEQ 120 goto failed
-ping -n 2 127.0.0.1 >nul
-goto retry
-:failed
-start "" "%OLD_DIR%\%EXE_NAME%"
-del "%~f0" >nul 2>&1
-exit /b 1
-:swapped
-robocopy "%NEW_DIR%" "%OLD_DIR%" /E /MOVE >nul 2>&1
-rmdir "%NEW_DIR%" >nul 2>&1
-start "" "%OLD_DIR%\%EXE_NAME%"
-del "%~f0" >nul 2>&1
-exit /b 0
-"""
-
-
-def _find_new_exe(extract_dir):
-    """Tim AutoClickTool.exe trong thu muc vua giai nen zip onedir."""
-    for root, _dirs, files in os.walk(extract_dir):
-        if "AutoClickTool.exe" in files:
-            return os.path.join(root, "AutoClickTool.exe")
-    return None
-
-
-def apply_update_zip(zip_path, current_exe):
-    """Cap nhat bang zip onedir: giai nen, mang config sang thu muc moi,
-    doi ca thu muc app qua script phu (Windows khong cho doi ten thu muc
-    dang co exe chay). KHONG chay thu exe moi: chay file vua tai ve
-    ngay luc Defender dang quet no cung gay loi DLL. Tra ve duong dan
-    script, hoac None."""
-    current_exe = os.path.abspath(current_exe)
-    app_dir = os.path.dirname(current_exe)
-    if not os.path.isfile(zip_path) or not os.path.isfile(current_exe):
-        return None
-    extract_dir = tempfile.mkdtemp(prefix="autoclicktool_new_")
-    try:
-        with zipfile.ZipFile(zip_path, "r") as zf:
-            zf.extractall(extract_dir)
-    except (zipfile.BadZipFile, OSError):
-        shutil.rmtree(extract_dir, ignore_errors=True)
-        return None
-    new_exe = _find_new_exe(extract_dir)
-    if not new_exe:
-        shutil.rmtree(extract_dir, ignore_errors=True)
-        return None
-    new_dir = os.path.dirname(new_exe)
-    # Mang config sang thu muc moi truoc khi doi (app dang chay van ghi duoc).
-    try:
-        if os.path.isfile(CONFIG_FILE):
-            shutil.copy2(CONFIG_FILE, os.path.join(new_dir, "AutoClickTool_config.json"))
-    except OSError:
-        pass
-    helper = os.path.join(tempfile.gettempdir(), "autoclicktool_update.bat")
-    try:
-        with open(helper, "w", encoding="utf-8", newline="\r\n") as handle:
-            handle.write(_UPDATE_ZIP_SCRIPT.format(old_dir=app_dir, new_dir=new_dir))
-    except OSError:
-        shutil.rmtree(extract_dir, ignore_errors=True)
-        return None
-    flags = 0
-    for name in ("CREATE_NO_WINDOW", "CREATE_NEW_PROCESS_GROUP"):
-        flags |= getattr(subprocess, name, 0)
-    try:
-        subprocess.Popen(
-            ["cmd", "/c", helper], creationflags=flags,
-            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL, close_fds=True,
-        )
-    except OSError:
-        shutil.rmtree(extract_dir, ignore_errors=True)
-        return None
-    return helper
-
-
-def _is_onedir_install():
-    """True neu app dang chay la ban onedir: co thu muc _internal canh
-    file exe, tuc thu muc app la cua rieng app, doi ten duoc."""
-    if not getattr(sys, "frozen", False):
-        return False
-    return os.path.isdir(os.path.join(APP_DIR, "_internal"))
-
-
 def _get_install_dir():
-    """Thu muc cai dat chuan cho ban onedir."""
-    local_app = os.environ.get("LOCALAPPDATA") or os.path.join(
-        os.path.expanduser("~"), "AppData", "Local")
-    return os.path.join(local_app, "AutoClickTool")
+    local = os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local"
+    return Path(local) / "AutoClickTool"
 
 
-def apply_update_install(zip_path, current_exe):
-    """Cai ban onedir moi vao %LOCALAPPDATA%\\AutoClickTool, dung khi app
-    dang chay la ban 1 file nam le trong thu muc chung (Downloads,
-    Desktop...): khong the doi ten ca thu muc do de doi thu muc app,
-    nen cai moi vao thu muc rieng thay vi doi. Mang config theo, mo
-    exe moi len. File exe cu nam yen cho cu (xoa tay neu muon). Tra ve
-    duong dan exe moi, hoac None khi loi (ban cu van chay binh thuong)."""
-    if not os.path.isfile(zip_path) or not os.path.isfile(current_exe):
-        return None
-    extract_dir = tempfile.mkdtemp(prefix="autoclicktool_new_")
+def prepare_update(package, kind, current_exe):
+    """Stage package files on the target volume before touching the installation."""
+    current = Path(current_exe).resolve()
+    target = current.parent
+    exe_name = current.name
+    if kind == "zip" and not (target / "_internal").is_dir():
+        target = _get_install_dir()
+        exe_name = UPDATE_ASSET_NAME
+    work = None
     try:
-        with zipfile.ZipFile(zip_path, "r") as zf:
-            zf.extractall(extract_dir)
-    except (zipfile.BadZipFile, OSError):
-        shutil.rmtree(extract_dir, ignore_errors=True)
-        return None
-    new_exe = _find_new_exe(extract_dir)
-    if not new_exe:
-        shutil.rmtree(extract_dir, ignore_errors=True)
-        return None
-    new_dir = os.path.dirname(new_exe)
-    target = _get_install_dir()
-    try:
-        if os.path.isdir(target):
-            # Da co ban cai o day: doi ten truoc (exe dang chay khong
-            # nam trong thu muc nay vi no la ban 1 file o cho khac).
-            if os.path.isdir(target + ".old"):
-                shutil.rmtree(target + ".old", ignore_errors=True)
-            os.rename(target, target + ".old")
-        shutil.move(new_dir, target)
-        if os.path.isfile(CONFIG_FILE):
-            shutil.copy2(CONFIG_FILE,
-                         os.path.join(target, "AutoClickTool_config.json"))
-    except OSError:
-        shutil.rmtree(extract_dir, ignore_errors=True)
-        return None
-    shutil.rmtree(extract_dir, ignore_errors=True)
-    new_exe_path = os.path.join(target, "AutoClickTool.exe")
-    if not os.path.isfile(new_exe_path):
-        return None
-    flags = 0
-    for name in ("CREATE_NO_WINDOW", "CREATE_NEW_PROCESS_GROUP"):
-        flags |= getattr(subprocess, name, 0)
-    try:
+        target.mkdir(parents=True, exist_ok=True)
+        work = Path(tempfile.mkdtemp(prefix=".autoclick-update-", dir=target))
+        payload = work / "payload"
+        payload.mkdir()
+        if kind == "zip":
+            with zipfile.ZipFile(package) as archive:
+                root = "AutoClickTool/"
+                archive.getinfo(root + UPDATE_ASSET_NAME)
+                for entry in archive.infolist():
+                    name = entry.filename.replace(chr(92), "/")
+                    if not name.startswith(root) or entry.is_dir():
+                        continue
+                    relative = name[len(root):]
+                    if any(part in ("", ".", "..") for part in relative.split("/")):
+                        raise ValueError("Invalid update path")
+                    if relative == UPDATE_ASSET_NAME:
+                        dest = payload / exe_name
+                    elif relative.startswith("_internal/"):
+                        dest = payload / relative
+                    else:
+                        continue
+                    dest = dest.resolve()
+                    if not dest.is_relative_to(payload) or ":" in relative:
+                        raise ValueError("Invalid update path")
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    with archive.open(entry) as source, dest.open("xb") as out:
+                        shutil.copyfileobj(source, out)
+            if not (payload / "_internal").is_dir():
+                raise ValueError("Missing application runtime")
+            config = Path(CONFIG_FILE)
+            if target != current.parent and config.is_file() and not (target / config.name).exists():
+                shutil.copy2(config, payload / config.name)
+        elif kind == "exe":
+            shutil.copyfile(package, payload / exe_name)
+        else:
+            raise ValueError("Unknown package type")
+        helper = work / "apply_update.ps1"
+        shutil.copyfile(get_resource_path(helper.name), helper)
         subprocess.Popen(
-            [new_exe_path], creationflags=flags,
+            ["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy",
+             "Bypass", "-File", str(helper), "-PreviousExe", str(current),
+             "-ExeName", exe_name, "-ParentPid", str(os.getpid())],
+            cwd=target, creationflags=subprocess.CREATE_NO_WINDOW,
             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL, close_fds=True,
-        )
-    except OSError:
-        return None
-    return new_exe_path
+            stderr=subprocess.DEVNULL, close_fds=True)
+    except (OSError, ValueError, KeyError, RuntimeError, zipfile.BadZipFile):
+        if work:
+            shutil.rmtree(work, ignore_errors=True)
+        return False
+    return True
 
 
-def apply_update(new_exe, current_exe):
-    """Doi file exe dang chay bang file moi qua script phu (Windows khong
-    cho ghi de file exe dang chay). Tra ve duong dan script, hoac None."""
-    new_exe = os.path.abspath(new_exe)
-    current_exe = os.path.abspath(current_exe)
-    if not os.path.isfile(new_exe):
-        return None
-    helper = os.path.join(tempfile.gettempdir(), "autoclicktool_update.bat")
-    try:
-        with open(helper, "w", encoding="utf-8", newline="\r\n") as handle:
-            handle.write(_UPDATE_SCRIPT.format(old=current_exe, new=new_exe))
-    except OSError:
-        return None
-    flags = 0
-    for name in ("CREATE_NO_WINDOW", "CREATE_NEW_PROCESS_GROUP"):
-        flags |= getattr(subprocess, name, 0)
-    try:
-        subprocess.Popen(
-            ["cmd", "/c", helper], creationflags=flags,
-            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL, close_fds=True,
-        )
-    except OSError:
-        return None
-    return helper
+def acknowledge_update():
+    work = os.environ.pop("AUTOCLICKTOOL_UPDATE_WORK", "")
+    if getattr(sys, "frozen", False) and work:
+        directory = Path(work).resolve()
+        if directory.parent == Path(APP_DIR) and directory.name.startswith(".autoclick-update-"):
+            (directory / "ready").touch(exist_ok=False)
 
 
 # --- KIEM TRA KICH BAN TRUOC KHI CHAY ---
@@ -612,6 +473,8 @@ class MacroTool(ctk.CTk):
         self.events = []
         self.is_recording = False
         self.is_playing = False
+        self._quitting = False
+        self._updating = False
         # Event dung de ngat giac ngu: F11 / nut Dung chi can set() la
         # vong lap chay dung ngay, khong phai doi het time.sleep().
         self._stop_event = threading.Event()
@@ -836,7 +699,6 @@ class MacroTool(ctk.CTk):
 
     def stop_playing_from_tray(self, icon=None, item=None):
         self._stop_event.set()
-        self.is_playing = False
 
     def show_window_normal(self):
         try:
@@ -847,13 +709,17 @@ class MacroTool(ctk.CTk):
         self.focus_force()
 
     def quit_from_tray(self, icon=None, item=None):
+        self.after(0, self._request_quit)
+
+    def _request_quit(self):
+        self._quitting = True
         self._stop_event.set()
-        self.is_playing = False
         self.is_recording = False
         self._stop_listeners()
         self._stop_tray()
         self.save_config()
-        self.after(0, self.destroy)
+        if not self.is_playing:
+            self.destroy()
 
     def on_closing(self):
         self.withdraw()
@@ -919,6 +785,8 @@ class MacroTool(ctk.CTk):
             self.save_config()
 
     def load_quick(self, string_var):
+        if self.is_recording or self.is_playing:
+            return
         filepath = string_var.get()
         if not filepath:
             self.update_status("Chưa có đường dẫn kịch bản!", "red")
@@ -1029,7 +897,7 @@ class MacroTool(ctk.CTk):
         self.mouse_listener = None
 
     def start_recording(self):
-        if self.is_recording:
+        if self.is_recording or self.is_playing or self._quitting:
             return
         self.events = []
         self._last_move = (0, 0, 0.0)
@@ -1040,6 +908,7 @@ class MacroTool(ctk.CTk):
         self.update_status("Đang ghi... Nhấn F12 để dừng (hoặc menu khay -> Dừng ghi)",
                            "#C42B1C")
         self.btn_record.configure(state="disabled")
+        self.btn_play.configure(state="disabled")
         self.btn_stop.configure(state="normal")
         self.start_time = time.time()
 
@@ -1070,6 +939,7 @@ class MacroTool(ctk.CTk):
             f"({n_move} di chuyển, {n_click} click, {n_scroll} cuộn, {n_key} phím)",
             "green")
         self.btn_record.configure(state="normal")
+        self.btn_play.configure(state="normal")
         self.btn_stop.configure(state="disabled")
         self._stop_tray()
         self.show_window_normal()
@@ -1107,10 +977,10 @@ class MacroTool(ctk.CTk):
         return (loops, delay_loops, speed, pre_delay), ""
 
     def start_playing(self):
+        if self.is_playing or self.is_recording or self._quitting:
+            return
         if not self.events:
             self.update_status("Không có kịch bản để chạy!", "red")
-            return
-        if self.is_playing:
             return
         settings, error = self._parse_play_settings()
         if settings is None:
@@ -1120,6 +990,8 @@ class MacroTool(ctk.CTk):
         self.save_config()
         self._stop_event.clear()
         self.is_playing = True
+        self.btn_play.configure(state="disabled")
+        self.btn_record.configure(state="disabled")
         self.withdraw()
         self.show_tray()
         threading.Thread(target=self.play_macro,
@@ -1137,12 +1009,15 @@ class MacroTool(ctk.CTk):
         def on_press_play(key):
             if key == keyboard.Key.f11:
                 self._stop_event.set()
-                self.is_playing = False
                 return False
 
-        play_listener = keyboard.Listener(on_press=on_press_play)
-        play_listener.start()
+        global _VIRTUAL_SCREEN
+        _VIRTUAL_SCREEN = None
+        held_inputs = {}
+        play_listener = None
         try:
+            play_listener = keyboard.Listener(on_press=on_press_play)
+            play_listener.start()
             mouse_ctrl = mouse.Controller()
             keyboard_ctrl = keyboard.Controller()
             if pre_delay and pre_delay > 0:
@@ -1180,7 +1055,7 @@ class MacroTool(ctk.CTk):
                             break
                     prev_timestamp = timestamp
                     try:
-                        self._play_one(mouse_ctrl, keyboard_ctrl, action, data)
+                        self._play_one(mouse_ctrl, keyboard_ctrl, action, data, held_inputs)
                     except Exception:
                         # 1 hanh dong loi khong duoc giet ca vong chay.
                         continue
@@ -1192,7 +1067,11 @@ class MacroTool(ctk.CTk):
                     if not self._sleep_interruptible(delay_loops):
                         break
         finally:
-            self.is_playing = False
+            for controller, key in reversed(held_inputs):
+                try:
+                    controller.release(key)
+                except Exception:
+                    continue
             try:
                 play_listener.stop()
             except Exception:
@@ -1201,6 +1080,12 @@ class MacroTool(ctk.CTk):
             self.after(0, self._finish_playing)
 
     def _finish_playing(self):
+        self.is_playing = False
+        if self._quitting:
+            self.destroy()
+            return
+        self.btn_record.configure(state="normal")
+        self.btn_play.configure(state="normal")
         self._stop_tray()
         self.show_window_normal()
 
@@ -1236,15 +1121,17 @@ class MacroTool(ctk.CTk):
             mouse_ctrl.position = (x, y)
         self._play_last_pos = (x, y)
 
-    def _play_one(self, mouse_ctrl, keyboard_ctrl, action, data):
+    def _play_one(self, mouse_ctrl, keyboard_ctrl, action, data, held_inputs):
         if action in ('key_press', 'key_release'):
             key_obj = self._parse_key(data)
             if key_obj is None:
                 return
             if action == 'key_press':
                 keyboard_ctrl.press(key_obj)
+                held_inputs[keyboard_ctrl, key_obj] = None
             else:
                 keyboard_ctrl.release(key_obj)
+                held_inputs.pop((keyboard_ctrl, key_obj), None)
         elif action in ('mouse_down', 'mouse_up'):
             x, y, btn_str = data
             self._move_mouse_to(mouse_ctrl, x, y)
@@ -1256,8 +1143,10 @@ class MacroTool(ctk.CTk):
                 pass
             if action == 'mouse_down':
                 mouse_ctrl.press(btn_obj)
+                held_inputs[mouse_ctrl, btn_obj] = None
             else:
                 mouse_ctrl.release(btn_obj)
+                held_inputs.pop((mouse_ctrl, btn_obj), None)
         elif action == 'mouse_move':
             x, y = data
             self._move_mouse_to(mouse_ctrl, x, y)
@@ -1273,6 +1162,8 @@ class MacroTool(ctk.CTk):
             return None
         if data.startswith('Key.'):
             return getattr(keyboard.Key, data.split('.')[1], None)
+        if len(data) == 1:
+            return data
         if '+' in data:
             parts = data.lower().split('+')
             main = parts[-1]
@@ -1310,6 +1201,8 @@ class MacroTool(ctk.CTk):
                        lambda: self.check_for_updates(manual=False))
 
     def _on_update_checked(self, release, reason, manual):
+        if self._updating or self._quitting:
+            return
         if release is None:
             if manual:
                 msg = {"not-found": "Chưa có bản phát hành trên GitHub.",
@@ -1343,40 +1236,31 @@ class MacroTool(ctk.CTk):
             return
         self.update_status(f"Đang tải bản {tag}...", "green")
         kind = asset.get("kind") or "exe"
-        filename = ("AutoClickTool_new.zip" if kind == "zip"
-                    else "AutoClickTool_new.exe")
+        self.save_config()
+        self._updating = True
         def run_download():
-            dest = os.path.join(tempfile.gettempdir(), filename)
-            path = download_asset(asset.get("url") or "", dest,
-                                  expected_size=asset.get("size") or 0,
-                                  expected_digest=asset.get("digest") or "")
-            self.after(0, lambda: self._on_download_done(path, tag, kind))
+            try:
+                with tempfile.TemporaryDirectory(prefix="autoclick-download-") as temp:
+                    dest = os.path.join(temp, "update." + kind)
+                    path = download_asset(asset["url"], dest,
+                                          expected_size=asset.get("size") or 0,
+                                          expected_digest=asset.get("digest") or "")
+                    ok = bool(path) and prepare_update(path, kind, sys.executable)
+            except OSError:
+                ok = False
+            self.after(0, lambda: self._on_download_done(ok, tag))
         threading.Thread(target=run_download, daemon=True).start()
 
-    def _on_download_done(self, path, tag, kind="exe"):
-        if not path:
-            self.update_status("Tải bản mới thất bại, thử lại sau.", "red")
-            return
-        if kind == "zip":
-            # Ban onedir thi doi thu muc app; ban 1 file thi cai moi vao
-            # thu muc rieng (xem apply_update_install).
-            if _is_onedir_install():
-                ok = apply_update_zip(path, sys.executable) is not None
-            else:
-                ok = apply_update_install(path, sys.executable) is not None
-        else:
-            ok = apply_update(path, sys.executable) is not None
+    def _on_download_done(self, ok, tag):
         if not ok:
-            self.update_status("Không cài đặt được bản mới.", "red")
+            self._updating = False
+            self.update_status("Không tải hoặc cài đặt được bản mới.", "red")
             return
-        # Dung tray icon + listener truoc khi thoat de tien trinh tat han,
-        # script doi thu muc moi doi ten duoc ngay.
-        self._stop_tray()
-        self._stop_listeners()
         self.update_status(f"Đã tải {tag}, đang khởi động lại...", "green")
-        self.after(500, self.destroy)
+        self._request_quit()
 
 
 if __name__ == "__main__":
     app = MacroTool()
+    app.after_idle(acknowledge_update)
     app.mainloop()

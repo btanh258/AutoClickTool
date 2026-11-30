@@ -3,7 +3,7 @@ chcp 65001 >nul
 setlocal enabledelayedexpansion
 
 echo ==========================================
-echo         CAI DAT AUTOCLICK TOOL 1.2.0
+echo         CAI DAT AUTOCLICK TOOL 1.2.1
 echo ==========================================
 echo.
 

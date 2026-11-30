@@ -28,7 +28,7 @@ Chạy `Install_AutoClickTool.bat` (cài Python 3.11 nếu chưa có + các thư
 python AutoClickTool.pyw
 ```
 
-Muốn file exe, chạy `Build_AutoClickTool.bat` (dùng PyInstaller onedir, file ra ở `dist\AutoClickTool\AutoClickTool.exe`, kèm zip `AutoClickTool-v1.2.0.zip` chứa cả thư mục app). Tải zip về, giải nén, chạy file exe trong thư mục `AutoClickTool` — không cần cài thêm gì.
+Muốn file exe, chạy `Build_AutoClickTool.bat` (dùng PyInstaller onedir, file ra ở `dist\AutoClickTool\AutoClickTool.exe`, kèm zip `AutoClickTool-v1.2.1.zip` chứa cả thư mục app). Tải zip về, giải nén, chạy file exe trong thư mục `AutoClickTool` — không cần cài thêm gì.
 
 ### Build tự động bằng GitHub Actions
 
@@ -55,6 +55,14 @@ Mỗi hành động là `[tên, dữ liệu, thời gian_giây_tính_từ_lúc_b
 | `mouse_scroll` | `[x, y, dx, dy]` |
 
 ## Lịch sử
+
+### 1.2.1 (2026-11-30)
+
+- Từ 1.2.1, updater chỉ thay các tệp đi kèm bản phát hành. Kịch bản và cấu hình giữ nguyên đường dẫn. Nếu bản mới không khởi động được, updater hoàn tác và mở lại bản cũ. Khi xảy ra lỗi, chi tiết nằm trong tệp `update-error.txt` của thư mục `.autoclick-update-*` bên trong thư mục cài đặt.
+- Khi nâng từ 1.2.0 hoặc cũ hơn, cách an toàn cho macro lưu cạnh EXE là đóng ứng dụng và giải nén ZIP mới đè vào thư mục cài đặt. Nếu đã dùng updater cũ và slot báo thiếu tệp, hãy chép macro từ thư mục `.old` của bản cũ về đường dẫn ban đầu. Bản 1.2.1 không tự xóa thư mục này.
+- Dừng bằng F11 hoặc từ khay sẽ nhả các phím và nút chuột mà macro còn giữ. Ghi và phát loại trừ nhau cả khi mở lại cửa sổ từ khay.
+- Phát đúng tọa độ trên nhiều màn hình và giữ nguyên ký tự `+`.
+- Workflow build thủ công lấy đúng mã nguồn của tag và kiểm tra phiên bản trước khi đóng gói.
 
 ### 1.2.0 (2026-11-24)
 - Chỉ đổi số phiên bản để test cơ chế tự cập nhật (code cập nhật giữ nguyên như 1.1.8).

@@ -5,7 +5,7 @@ a = Analysis(
     ['AutoClickTool.pyw'],
     pathex=[],
     binaries=[],
-    datas=[('icon_AutoClickTool.ico', '.')],
+    datas=[('icon_AutoClickTool.ico', '.'), ('apply_update.ps1', '.')],
     hiddenimports=['pynput.keyboard._win32', 'pynput.mouse._win32',
                    'pystray._win32'],
     hookspath=[],
