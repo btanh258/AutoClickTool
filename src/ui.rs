@@ -332,7 +332,9 @@ impl App {
                     ui.horizontal(|ui| {
                         ui.add_sized(
                             [name_width, 34.0],
-                            TextEdit::singleline(name).hint_text("Tên ô"),
+                            TextEdit::singleline(name)
+                                .hint_text("Tên ô")
+                                .vertical_align(Align::Center),
                         )
                         .on_hover_text("Đổi tên ô");
                         let width = (ui.available_width() - 147.0).max(28.0);
