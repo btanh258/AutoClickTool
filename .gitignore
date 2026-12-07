@@ -1,0 +1,6 @@
+dist/
+build/
+*.part
+AutoClickTool_config.json
+.autoclick-update-*/
+/target/

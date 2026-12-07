@@ -1,0 +1,44 @@
+name: Kiểm thử và đóng gói Windows
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Lấy mã nguồn
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Cài Rust stable
+        run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
+
+      - name: Kiểm tra định dạng
+        run: cargo +stable fmt --check
+
+      - name: Kiểm tra Clippy
+        run: cargo +stable clippy --locked --all-targets -- -D warnings
+
+      - name: Kiểm thử và đóng gói
+        env:
+          RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: .\build.ps1 -Tag $env:RELEASE_TAG
+
+      - name: Lưu EXE và ZIP của bản dựng
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: AutoClickTool-Windows-x64
+          path: |
+            target/release/AutoClickTool.exe
+            dist/AutoClickTool-*.zip
+          if-no-files-found: error
