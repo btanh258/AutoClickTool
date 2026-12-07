@@ -388,6 +388,7 @@ impl App {
         }
         let mut choice = None;
         egui::Window::new("Có bản cập nhật")
+            .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
             .collapsible(false)
             .resizable(false)
             .show(ctx, |ui| {

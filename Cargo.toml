@@ -1,6 +1,6 @@
 [package]
 name = "autoclicktool"
-version = "1.3.2"
+version = "1.3.3"
 description = "Ghi và phát lại thao tác chuột, bàn phím trên Windows."
 repository = "https://github.com/btanh258/AutoClickTool"
 edition = "2024"
