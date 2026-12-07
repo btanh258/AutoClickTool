@@ -1,10 +1,15 @@
 use crate::{App, Event, update};
 use egui_software_backend::{BufferMutRef, ColorFieldOrder, EguiSoftwareRender};
 use std::{error::Error, num::NonZeroU32, rc::Rc, time::Instant};
+use windows_sys::Win32::Graphics::Gdi::{
+    GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow,
+};
 use winit::{
     application::ApplicationHandler,
+    dpi::PhysicalPosition,
     event::WindowEvent,
     event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy, OwnedDisplayHandle},
+    raw_window_handle::{HasWindowHandle, RawWindowHandle},
     window::{Window, WindowId},
 };
 
@@ -43,6 +48,7 @@ impl Session {
             event_loop,
             &egui::ViewportBuilder::default()
                 .with_title(format!("AutoClickTool {}", update::VERSION))
+                .with_visible(false)
                 .with_inner_size([820.0, 550.0])
                 .with_min_inner_size([448.0, 390.0])
                 .with_icon(egui::IconData {
@@ -61,6 +67,8 @@ impl Session {
         );
         let display = softbuffer::Context::new(event_loop.owned_display_handle())?;
         let app = App::new(&ctx, window.clone(), icon, proxy)?;
+        center_on_monitor(&window);
+        window.set_visible(true);
         window.request_redraw();
         Ok(Self {
             app,
@@ -160,6 +168,30 @@ impl Session {
             .flatten()
             .min();
         event_loop.set_control_flow(next.map_or(ControlFlow::Wait, ControlFlow::WaitUntil));
+    }
+}
+
+fn center_on_monitor(window: &Window) {
+    let Ok(handle) = window.window_handle() else {
+        return;
+    };
+    let RawWindowHandle::Win32(handle) = handle.as_raw() else {
+        return;
+    };
+    let mut info = MONITORINFO {
+        cbSize: size_of::<MONITORINFO>() as u32,
+        rcMonitor: Default::default(),
+        rcWork: Default::default(),
+        dwFlags: 0,
+    };
+    // The window owns the HWND and remains alive throughout these calls.
+    let monitor = unsafe { MonitorFromWindow(handle.hwnd.get() as _, MONITOR_DEFAULTTONEAREST) };
+    if unsafe { GetMonitorInfoW(monitor, &mut info) } != 0 {
+        let area = info.rcWork;
+        let size = window.outer_size();
+        let x = area.left + (area.right - area.left - size.width as i32).max(0) / 2;
+        let y = area.top + (area.bottom - area.top - size.height as i32).max(0) / 2;
+        window.set_outer_position(PhysicalPosition::new(x, y));
     }
 }
 

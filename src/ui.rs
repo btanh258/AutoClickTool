@@ -156,6 +156,17 @@ fn secondary(text: &str) -> Button<'_> {
     Button::new(text).min_size(vec2(0.0, 34.0))
 }
 
+fn playback_number(ui: &mut Ui, label: &str, value: &mut String) {
+    ui.label(label);
+    ui.add(
+        TextEdit::singleline(value)
+            .desired_width(f32::INFINITY)
+            .min_size(vec2(0.0, ui.spacing().interact_size.y))
+            .margin(ui.spacing().button_padding)
+            .vertical_align(Align::Center),
+    );
+}
+
 fn keycap(ui: &mut Ui, p: Palette, key: &str) {
     Frame::new()
         .fill(p.field)
@@ -431,29 +442,26 @@ impl App {
             ui.separator();
             ui.add_space(5.0);
             ui.label(heading("Khi chạy", 17.0));
-            ui.columns(2, |col| {
-                col[0].label("Số vòng (0 = vô hạn)");
-                col[0]
-                    .add(TextEdit::singleline(&mut self.config.loops).desired_width(f32::INFINITY));
-                col[1].label("Tốc độ phát");
+            ui.columns_const(|[loops, speed]| {
+                playback_number(loops, "Số vòng (0 = vô hạn)", &mut self.config.loops);
+                speed.label("Tốc độ phát");
                 egui::ComboBox::from_id_salt("speed")
-                    .width(col[1].available_width())
+                    .width(speed.available_width())
                     .selected_text(&self.config.speed)
-                    .show_ui(&mut col[1], |ui| {
+                    .show_ui(speed, |ui| {
                         for speed in ["0.5x", "1x", "2x"] {
                             ui.selectable_value(&mut self.config.speed, speed.into(), speed);
                         }
                     });
-                col[0].add_space(8.0);
-                col[1].add_space(8.0);
-                col[0].label("Chờ trước khi chạy (giây)");
-                col[0].add_sized(
-                    [col[0].available_width(), 30.0],
-                    TextEdit::singleline(&mut self.config.pre_delay),
+            });
+            ui.add_space(4.0);
+            ui.columns_const(|[pre_delay, delay]| {
+                playback_number(
+                    pre_delay,
+                    "Chờ trước khi chạy (giây)",
+                    &mut self.config.pre_delay,
                 );
-                col[1].label("Nghỉ giữa các vòng (giây)");
-                col[1]
-                    .add(TextEdit::singleline(&mut self.config.delay).desired_width(f32::INFINITY));
+                playback_number(delay, "Nghỉ giữa các vòng (giây)", &mut self.config.delay);
             });
         });
     }
