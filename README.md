@@ -10,8 +10,8 @@ AutoClickTool dùng giao diện sáng hoặc tối theo Windows. Bấm vào ản
 
 | Chế độ sáng | Chế độ tối |
 | :---: | :---: |
-| [![Kịch bản ở chế độ sáng](docs/screenshots/giao-dien-sang.jpeg)](docs/screenshots/giao-dien-sang.jpeg) | [![Kịch bản ở chế độ tối](docs/screenshots/kich-ban.jpeg)](docs/screenshots/kich-ban.jpeg) |
-| [![Tùy chỉnh ghi và phát ở chế độ sáng](docs/screenshots/tuy-chinh-sang.jpeg)](docs/screenshots/tuy-chinh-sang.jpeg) | [![Tùy chỉnh ghi và phát ở chế độ tối](docs/screenshots/tuy-chinh.jpeg)](docs/screenshots/tuy-chinh.jpeg) |
+| [![Kịch bản ở chế độ sáng](docs/screenshots/kich-ban-sang.png)](docs/screenshots/kich-ban-sang.png) | [![Kịch bản ở chế độ tối](docs/screenshots/kich-ban-toi.png)](docs/screenshots/kich-ban-toi.png) |
+| [![Tùy chỉnh ghi và phát ở chế độ sáng](docs/screenshots/tuy-chinh-sang.png)](docs/screenshots/tuy-chinh-sang.png) | [![Tùy chỉnh ghi và phát ở chế độ tối](docs/screenshots/tuy-chinh-toi.png)](docs/screenshots/tuy-chinh-toi.png) |
 
 ## Chạy và cập nhật bản portable
 

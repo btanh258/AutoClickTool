@@ -393,15 +393,35 @@ impl App {
         let mut choice = None;
         egui::Window::new("Có bản cập nhật")
             .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
+            .title_bar(false)
+            .frame(
+                egui::Frame::window(&ctx.style())
+                    .inner_margin(20)
+                    .corner_radius(12),
+            )
             .collapsible(false)
             .resizable(false)
             .show(ctx, |ui| {
-                ui.label(format!("AutoClickTool {} đã sẵn sàng.", release.tag_name));
-                ui.horizontal(|ui| {
-                    if ui.button("Tải và cài đặt").clicked() {
+                ui.set_width(264.0);
+                ui.vertical_centered(|ui| {
+                    ui.heading("Có bản cập nhật");
+                    ui.weak(format!("AutoClickTool {} đã sẵn sàng.", release.tag_name));
+                });
+                ui.add_space(8.0);
+                ui.columns_const(|[install, later]| {
+                    if install
+                        .add_sized(
+                            [install.available_width(), 34.0],
+                            ui::secondary("Tải và cài đặt"),
+                        )
+                        .clicked()
+                    {
                         choice = Some(true);
                     }
-                    if ui.button("Để sau").clicked() {
+                    if later
+                        .add_sized([later.available_width(), 34.0], ui::secondary("Để sau"))
+                        .clicked()
+                    {
                         choice = Some(false);
                     }
                 });
