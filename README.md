@@ -1,30 +1,25 @@
 # AutoClickTool
 
-AutoClickTool ghi thao tác chuột và bàn phím rồi phát lại trên Windows. Ứng dụng viết bằng Rust, dùng giao diện tiếng Việt.
+AutoClickTool ghi thao tác chuột và bàn phím rồi phát lại trên Windows. Ứng dụng viết bằng Rust, có giao diện tiếng Việt và chạy trực tiếp từ tệp EXE.
+
+[Tải EXE cho Windows x64](https://github.com/btanh258/AutoClickTool/releases/latest/download/AutoClickTool.exe) · [Tải ZIP và xem ghi chú phát hành](https://github.com/btanh258/AutoClickTool/releases/latest)
 
 ## Giao diện
 
-![Màn hình Kịch bản với ba ô lưu kịch bản và các nút ghi, lưu, phát](docs/screenshots/kich-ban.jpeg)
+AutoClickTool dùng giao diện sáng hoặc tối theo Windows. Bấm vào ảnh để xem ở kích thước đầy đủ.
 
-<details>
-<summary>Xem giao diện sáng</summary>
+| Chế độ sáng | Chế độ tối |
+| :---: | :---: |
+| [![Kịch bản ở chế độ sáng](docs/screenshots/giao-dien-sang.jpeg)](docs/screenshots/giao-dien-sang.jpeg) | [![Kịch bản ở chế độ tối](docs/screenshots/kich-ban.jpeg)](docs/screenshots/kich-ban.jpeg) |
+| [![Tùy chỉnh ghi và phát ở chế độ sáng](docs/screenshots/tuy-chinh-sang.jpeg)](docs/screenshots/tuy-chinh-sang.jpeg) | [![Tùy chỉnh ghi và phát ở chế độ tối](docs/screenshots/tuy-chinh.jpeg)](docs/screenshots/tuy-chinh.jpeg) |
 
-![AutoClickTool ở chế độ sáng với thanh tiêu đề cùng màu nền và ba nút cửa sổ](docs/screenshots/giao-dien-sang.jpeg)
+## Chạy và cập nhật bản portable
 
-</details>
+Đặt `AutoClickTool.exe` trong thư mục bạn có quyền ghi rồi mở tệp. Nếu tải ZIP, hãy giải nén trước khi chạy.
 
-<details>
-<summary>Xem màn hình Tùy chỉnh</summary>
+Để cập nhật, chọn **Trợ giúp → Kiểm tra cập nhật → Tải và cài đặt**. Ứng dụng kiểm tra SHA-256, thay tệp EXE tại chỗ rồi mở lại bản mới. Tên tệp, cấu hình và kịch bản đã lưu vẫn được giữ nguyên.
 
-![Màn hình Tùy chỉnh với các tùy chọn ghi chuột, số vòng, tốc độ phát và thời gian chờ](docs/screenshots/tuy-chinh.jpeg)
-
-</details>
-
-## Tải và chạy
-
-Tải [AutoClickTool.exe cho Windows x64](https://github.com/btanh258/AutoClickTool/releases/latest/download/AutoClickTool.exe) hoặc xem [bản phát hành mới nhất](https://github.com/btanh258/AutoClickTool/releases/latest) để tải gói ZIP. Nếu tải ZIP, hãy giải nén trước khi mở EXE.
-
-Nếu đang dùng một bản đã cài, hãy chọn **Thoát** từ biểu tượng khay rồi thay tệp EXE. Để dùng lại thiết lập và kịch bản đã lưu, giữ tệp `AutoClickTool_config.json` cạnh EXE và giữ nguyên đường dẫn các tệp kịch bản JSON.
+Nếu cập nhật thủ công, chọn **Thoát** từ biểu tượng khay rồi thay tệp EXE. Giữ `AutoClickTool_config.json` cạnh EXE và giữ nguyên đường dẫn đến các tệp kịch bản JSON.
 
 ## Sử dụng
 
@@ -34,8 +29,6 @@ Nếu đang dùng một bản đã cài, hãy chọn **Thoát** từ biểu tư�
 4. Bấm **Chạy kịch bản** và chuyển sang cửa sổ đích trong thời gian chờ. Bấm **F11** hoặc dùng menu khay hệ thống để dừng phát.
 
 Kéo thanh tiêu đề để di chuyển cửa sổ. Bấm đúp lên thanh tiêu đề để phóng to hoặc khôi phục kích thước. Khi bạn thu nhỏ hoặc đóng cửa sổ, ứng dụng vẫn chạy trong khay hệ thống. Bấm đúp biểu tượng trong khay để mở lại.
-
-Trong **Trợ giúp**, bạn có thể kiểm tra bản mới trên GitHub hoặc bật kiểm tra tự động. Trước khi thay EXE, ứng dụng xác minh tệp tải về bằng SHA-256.
 
 ## Biên dịch
 

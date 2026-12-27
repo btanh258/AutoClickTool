@@ -201,17 +201,21 @@ pub fn load_macro(path: &Path) -> Result<Recording, String> {
 }
 
 pub fn save_macro(path: &Path, actions: &Recording) -> io::Result<()> {
-    save_json(path, actions)
+    // Keep the same JSON schema without indenting every coordinate and timestamp.
+    save_json(path, |writer| serde_json::to_writer(writer, actions))
 }
 
-fn save_json(path: &Path, data: &(impl Serialize + ?Sized)) -> io::Result<()> {
+fn save_json(
+    path: &Path,
+    encode: impl FnOnce(&mut BufWriter<&mut tempfile::NamedTempFile>) -> serde_json::Result<()>,
+) -> io::Result<()> {
     let dir = path
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
     let mut temp = tempfile::NamedTempFile::new_in(dir)?;
     let mut writer = BufWriter::new(&mut temp);
-    serde_json::to_writer_pretty(&mut writer, data)?;
+    encode(&mut writer)?;
     writer.write_all(b"\n")?;
     writer.flush()?;
     drop(writer);
@@ -291,7 +295,7 @@ impl Config {
     }
 
     pub fn save(&self, path: &Path) -> io::Result<()> {
-        save_json(path, self)
+        save_json(path, |writer| serde_json::to_writer_pretty(writer, self))
     }
 }
 

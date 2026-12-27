@@ -155,6 +155,9 @@ unsafe extern "system" fn mouse_hook(code: i32, message: WPARAM, data: LPARAM) -
             let HookMode::Record { moves, scroll } = state.mode else {
                 return;
             };
+            if message as u32 == WM_MOUSEMOVE && !moves {
+                return;
+            }
             let (x, y) = (event.pt.x, event.pt.y);
             let time = state.started.elapsed().as_secs_f64();
             let high_word = (event.mouseData >> 16) as i16;
@@ -169,7 +172,7 @@ unsafe extern "system" fn mouse_hook(code: i32, message: WPARAM, data: LPARAM) -
                         Button::X2
                     }
                 }
-                WM_MOUSEMOVE if moves => {
+                WM_MOUSEMOVE => {
                     if state.last_move.is_some_and(|(px, py, pt)| {
                         x.abs_diff(px) < 8 && y.abs_diff(py) < 8 && time - pt < 0.05
                     }) {
@@ -507,6 +510,11 @@ fn play_inner(
     held: &mut Vec<Held>,
 ) -> io::Result<()> {
     let wait = |mut duration: Duration| {
+        // Events with equal timestamps and zero-delay loops still have to
+        // honor cancellation, but don't need to set up a timed wait.
+        if duration.is_zero() {
+            return matches!(stop.try_recv(), Err(mpsc::TryRecvError::Empty));
+        }
         loop {
             let chunk = duration.min(Duration::from_secs(3600));
             if !matches!(
@@ -580,6 +588,22 @@ mod tests {
         };
         play(Arc::new(Recording::default()), playback, rx, |_| {
             panic!("playback started after cancellation")
+        })
+        .unwrap();
+    }
+
+    #[test]
+    fn zero_delay_playback_stops_when_the_sender_is_gone() {
+        let (tx, rx) = mpsc::channel();
+        drop(tx);
+        let playback = Playback {
+            loops: 1,
+            delay: Duration::ZERO,
+            pre_delay: Duration::ZERO,
+            speed: 1.0,
+        };
+        play(Arc::new(Recording::default()), playback, rx, |_| {
+            panic!("playback started after disconnection")
         })
         .unwrap();
     }
