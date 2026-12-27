@@ -7,6 +7,13 @@ AutoClickTool ghi thao tác chuột và bàn phím rồi phát lại trên Windo
 ![Màn hình Kịch bản với ba ô lưu kịch bản và các nút ghi, lưu, phát](docs/screenshots/kich-ban.jpeg)
 
 <details>
+<summary>Xem giao diện sáng</summary>
+
+![AutoClickTool ở chế độ sáng với thanh tiêu đề cùng màu nền và ba nút cửa sổ](docs/screenshots/giao-dien-sang.jpeg)
+
+</details>
+
+<details>
 <summary>Xem màn hình Tùy chỉnh</summary>
 
 ![Màn hình Tùy chỉnh với các tùy chọn ghi chuột, số vòng, tốc độ phát và thời gian chờ](docs/screenshots/tuy-chinh.jpeg)
@@ -26,7 +33,9 @@ Nếu đang dùng một bản đã cài, hãy chọn **Thoát** từ biểu tư�
 3. Trong **Tùy chỉnh**, đặt tốc độ phát (0,5×, 1× hoặc 2×), số vòng và thời gian chờ. Chọn số vòng `0` để chạy đến khi bạn dừng.
 4. Bấm **Chạy kịch bản** và chuyển sang cửa sổ đích trong thời gian chờ. Bấm **F11** hoặc dùng menu khay hệ thống để dừng phát.
 
-Bấm đúp biểu tượng trong khay để mở lại cửa sổ. Trong **Trợ giúp**, bạn có thể kiểm tra bản mới trên GitHub hoặc bật kiểm tra tự động. Trước khi thay EXE, ứng dụng xác minh tệp tải về bằng SHA-256.
+Kéo thanh tiêu đề để di chuyển cửa sổ. Bấm đúp lên thanh tiêu đề để phóng to hoặc khôi phục kích thước. Khi bạn thu nhỏ hoặc đóng cửa sổ, ứng dụng vẫn chạy trong khay hệ thống. Bấm đúp biểu tượng trong khay để mở lại.
+
+Trong **Trợ giúp**, bạn có thể kiểm tra bản mới trên GitHub hoặc bật kiểm tra tự động. Trước khi thay EXE, ứng dụng xác minh tệp tải về bằng SHA-256.
 
 ## Biên dịch
 

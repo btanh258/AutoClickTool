@@ -1,4 +1,4 @@
-use crate::{App, Mode, Tab, model, update};
+use crate::{App, Mode, Tab, frame, model, update};
 use egui::{
     self, Align, Button, Color32, FontId, Frame, Label, Layout, Margin, RichText, Stroke, TextEdit,
     TextStyle, Theme, Ui, Vec2, Visuals, vec2,
@@ -192,36 +192,144 @@ fn title(ui: &mut Ui, name: &str, description: &str) {
     }
 }
 
+#[derive(Clone, Copy)]
+enum WindowControl {
+    Minimize,
+    Maximize,
+    Restore,
+    Close,
+}
+
+impl WindowControl {
+    fn clicked(self, ui: &mut Ui, bar: egui::Rect, p: Palette) -> bool {
+        let (index, label) = match self {
+            Self::Minimize => (2, "Thu nhỏ về khay hệ thống"),
+            Self::Maximize => (1, "Phóng to"),
+            Self::Restore => (1, "Khôi phục kích thước"),
+            Self::Close => (0, "Đóng về khay hệ thống"),
+        };
+        let target = egui::Rect::from_min_size(
+            bar.right_top() - vec2((index + 1) as f32 * frame::BUTTON_WIDTH, 0.0),
+            vec2(frame::BUTTON_WIDTH, bar.height()),
+        );
+        let response = ui.interact(target, ui.id().with(index), egui::Sense::click());
+        let rect = target.shrink2(vec2(3.0, 9.0));
+        response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, label));
+        let painter = ui.painter();
+        let mut ink = p.ink;
+        if response.hovered() || response.has_focus() {
+            let fill = if matches!(self, Self::Close) {
+                ink = Color32::WHITE;
+                Color32::from_rgb(0xc4, 0x2b, 0x36)
+            } else if response.is_pointer_button_down_on() {
+                p.selection
+            } else {
+                p.hover
+            };
+            painter.rect_filled(rect, 7.0, fill);
+            if response.has_focus() {
+                painter.rect_stroke(
+                    rect,
+                    7.0,
+                    Stroke::new(1.0_f32, ink),
+                    egui::StrokeKind::Inside,
+                );
+            }
+        }
+        let center = rect.center();
+        let glyph = egui::Rect::from_center_size(center, Vec2::splat(10.0));
+        let stroke = Stroke::new(1.25_f32, ink);
+        match self {
+            Self::Minimize => {
+                painter.line_segment([glyph.left_center(), glyph.right_center()], stroke);
+            }
+            Self::Maximize => {
+                painter.rect_stroke(glyph, 0.0, stroke, egui::StrokeKind::Middle);
+            }
+            Self::Restore => {
+                let front = glyph.translate(vec2(-1.0, 1.0));
+                let back = glyph.translate(vec2(1.0, -1.0));
+                painter.line_segment([back.left_top(), back.right_top()], stroke);
+                painter.line_segment([back.right_top(), back.right_bottom()], stroke);
+                painter.rect_stroke(front, 0.0, stroke, egui::StrokeKind::Middle);
+            }
+            Self::Close => {
+                painter.line_segment([glyph.left_top(), glyph.right_bottom()], stroke);
+                painter.line_segment([glyph.right_top(), glyph.left_bottom()], stroke);
+            }
+        }
+        response.on_hover_text(label).clicked()
+    }
+}
+
 impl App {
     pub(crate) fn draw(&mut self, ctx: &egui::Context) {
         let p = Palette::new(ctx.style().visuals.dark_mode);
         let wide = ctx.content_rect().width() >= 660.0;
         egui::TopBottomPanel::top("brand")
-            .frame(
-                Frame::new()
-                    .fill(p.surface)
-                    .inner_margin(Margin::symmetric(20, 12))
-                    .stroke(Stroke::new(1.0_f32, p.line)),
-            )
+            .frame(Frame::new().fill(p.surface))
             .show(ctx, |ui| {
-                ui.horizontal(|ui| {
-                    Frame::new()
-                        .fill(Color32::from_rgb(220, 238, 232))
-                        .corner_radius(10)
-                        .inner_margin(Margin::same(7))
-                        .show(ui, |ui| {
-                            ui.image((self.brand_icon.id(), Vec2::splat(22.0)));
-                        });
-                    ui.add_space(4.0);
-                    ui.label(heading("AutoClickTool", 21.0));
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        ui.weak(format!("v{}", update::VERSION));
-                    });
-                });
-                if !wide {
-                    ui.add_space(8.0);
-                    ui.horizontal(|ui| self.navigation(ui, false));
+                let (bar, _) = ui.allocate_exact_size(
+                    vec2(ui.available_width(), frame::HEIGHT),
+                    egui::Sense::hover(),
+                );
+                let icon = egui::Rect::from_center_size(
+                    egui::pos2(bar.left() + 32.0, bar.center().y),
+                    Vec2::splat(32.0),
+                );
+                let painter = ui.painter();
+                painter.rect_filled(icon, 9.0, Color32::from_rgb(220, 238, 232));
+                painter.image(
+                    self.brand_icon.id(),
+                    icon.shrink(6.0),
+                    egui::Rect::from_min_max(egui::Pos2::ZERO, egui::pos2(1.0, 1.0)),
+                    Color32::WHITE,
+                );
+                let name = painter.text(
+                    icon.right_center() + vec2(10.0, 0.0),
+                    egui::Align2::LEFT_CENTER,
+                    "AutoClickTool",
+                    FontId::new(19.0, egui::FontFamily::Name("Semibold".into())),
+                    p.ink,
+                );
+                if bar.right() - 3.0 * frame::BUTTON_WIDTH - name.right() > 68.0 {
+                    painter.text(
+                        name.right_center() + vec2(10.0, 1.0),
+                        egui::Align2::LEFT_CENTER,
+                        format!("v{}", update::VERSION),
+                        FontId::proportional(13.0),
+                        p.muted,
+                    );
                 }
+
+                let maximized = self.window.is_maximized();
+                let resize = if maximized {
+                    WindowControl::Restore
+                } else {
+                    WindowControl::Maximize
+                };
+                if WindowControl::Minimize.clicked(ui, bar, p) {
+                    self.window.set_minimized(true);
+                }
+                if resize.clicked(ui, bar, p) {
+                    self.window.set_maximized(!maximized);
+                }
+                if WindowControl::Close.clicked(ui, bar, p) {
+                    self.save_config();
+                    self.hide();
+                }
+                if !wide {
+                    ui.horizontal(|ui| {
+                        ui.add_space(14.0);
+                        self.navigation(ui, false);
+                    });
+                    ui.add_space(4.0);
+                }
+                ui.painter().hline(
+                    ui.max_rect().x_range(),
+                    ui.min_rect().bottom() - 0.5,
+                    Stroke::new(1.0_f32, p.line),
+                );
             });
 
         egui::TopBottomPanel::bottom("commands")

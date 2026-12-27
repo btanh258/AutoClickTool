@@ -1,4 +1,4 @@
-use crate::{App, Event, update};
+use crate::{App, Event, frame, update};
 use egui_software_backend::{BufferMutRef, ColorFieldOrder, EguiSoftwareRender};
 use std::{error::Error, num::NonZeroU32, rc::Rc, time::Instant};
 use windows_sys::Win32::Graphics::Gdi::{
@@ -9,6 +9,7 @@ use winit::{
     dpi::PhysicalPosition,
     event::WindowEvent,
     event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy, OwnedDisplayHandle},
+    platform::windows::WindowExtWindows,
     raw_window_handle::{HasWindowHandle, RawWindowHandle},
     window::{Window, WindowId},
 };
@@ -33,6 +34,7 @@ struct Session {
     renderer: EguiSoftwareRender,
     textures: egui::TexturesDelta,
     repaint_at: Option<Instant>,
+    frame_scale: f32,
     started: bool,
 }
 
@@ -48,6 +50,7 @@ impl Session {
             event_loop,
             &egui::ViewportBuilder::default()
                 .with_title(format!("AutoClickTool {}", update::VERSION))
+                .with_decorations(false)
                 .with_visible(false)
                 .with_inner_size([820.0, 550.0])
                 .with_min_inner_size([448.0, 390.0])
@@ -57,6 +60,7 @@ impl Session {
                     height: icon.height(),
                 }),
         )?);
+        window.set_undecorated_shadow(true);
         let input = egui_winit::State::new(
             ctx.clone(),
             egui::ViewportId::ROOT,
@@ -80,6 +84,7 @@ impl Session {
             renderer: EguiSoftwareRender::new(ColorFieldOrder::Bgra),
             textures: egui::TexturesDelta::default(),
             repaint_at: None,
+            frame_scale: 0.0,
             started: false,
         })
     }
@@ -104,6 +109,10 @@ impl Session {
         );
         let raw = self.input.take_egui_input(&self.window);
         let output = self.ctx.run(raw, |ctx| self.app.render(ctx));
+        if self.frame_scale != output.pixels_per_point {
+            frame::install(&self.window, output.pixels_per_point)?;
+            self.frame_scale = output.pixels_per_point;
+        }
         self.input
             .handle_platform_output(&self.window, output.platform_output);
         self.textures.append(output.textures_delta);
