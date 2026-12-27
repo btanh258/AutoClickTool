@@ -2,6 +2,17 @@
 
 AutoClickTool ghi thao tác chuột và bàn phím rồi phát lại trên Windows. Ứng dụng viết bằng Rust, dùng giao diện tiếng Việt.
 
+## Giao diện
+
+![Màn hình Kịch bản với ba ô lưu kịch bản và các nút ghi, lưu, phát](docs/screenshots/kich-ban.jpeg)
+
+<details>
+<summary>Xem màn hình Tùy chỉnh</summary>
+
+![Màn hình Tùy chỉnh với các tùy chọn ghi chuột, số vòng, tốc độ phát và thời gian chờ](docs/screenshots/tuy-chinh.jpeg)
+
+</details>
+
 ## Tải và chạy
 
 Tải [AutoClickTool.exe cho Windows x64](https://github.com/btanh258/AutoClickTool/releases/latest/download/AutoClickTool.exe) hoặc xem [bản phát hành mới nhất](https://github.com/btanh258/AutoClickTool/releases/latest) để tải gói ZIP. Nếu tải ZIP, hãy giải nén trước khi mở EXE.
