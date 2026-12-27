@@ -22,7 +22,10 @@ use tray_icon::{
 };
 use winit::{event_loop::EventLoopProxy, window::Window};
 
-const ICON: &[u8] = include_bytes!("../icon_AutoClickTool.ico");
+// The title bar paints its own background. Windows uses the complete badge
+// embedded by winresource::set_icon in build.rs.
+const CURSOR_MARK: &[u8] = include_bytes!("../assets/cursor.ico");
+const WINDOWS_ICON_ID: u16 = 1;
 const DAY: Duration = Duration::from_secs(86_400);
 
 #[derive(Clone, Copy, PartialEq)]
@@ -107,8 +110,8 @@ impl App {
         let stop_play = MenuItem::with_id("stop-play", "Dừng chạy (F11)", false, None);
         let quit = MenuItem::with_id("quit", "Thoát", true, None);
         menu.append_items(&[&show, &stop_record, &stop_play, &quit])?;
-        let size = rgba.dimensions();
-        let icon = Icon::from_rgba(rgba.into_raw(), size.0, size.1)?;
+        let side = (16.0 * window.scale_factor()).round() as u32;
+        let icon = Icon::from_resource(WINDOWS_ICON_ID, Some((side, side)))?;
         let tray = TrayIconBuilder::new()
             .with_menu(Box::new(menu))
             .with_icon(icon)
@@ -464,7 +467,7 @@ impl Drop for App {
 }
 
 fn main() {
-    let result = image::load_from_memory_with_format(ICON, image::ImageFormat::Ico)
+    let result = image::load_from_memory_with_format(CURSOR_MARK, image::ImageFormat::Ico)
         .map_err(Into::into)
         .and_then(|image| desktop::run(image.into_rgba8()));
     if let Err(error) = result {

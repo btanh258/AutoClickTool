@@ -1,4 +1,4 @@
-use crate::{App, Event, frame, update};
+use crate::{App, Event, WINDOWS_ICON_ID, frame, update};
 use egui_software_backend::{BufferMutRef, ColorFieldOrder, EguiSoftwareRender};
 use std::{error::Error, num::NonZeroU32, rc::Rc, time::Instant};
 use windows_sys::Win32::Graphics::Gdi::{
@@ -6,12 +6,12 @@ use windows_sys::Win32::Graphics::Gdi::{
 };
 use winit::{
     application::ApplicationHandler,
-    dpi::PhysicalPosition,
+    dpi::{PhysicalPosition, PhysicalSize},
     event::WindowEvent,
     event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy, OwnedDisplayHandle},
-    platform::windows::WindowExtWindows,
+    platform::windows::{IconExtWindows, WindowExtWindows},
     raw_window_handle::{HasWindowHandle, RawWindowHandle},
-    window::{Window, WindowId},
+    window::{Icon, Window, WindowId},
 };
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
@@ -85,13 +85,14 @@ impl Session {
                 .with_decorations(false)
                 .with_visible(false)
                 .with_inner_size([820.0, 550.0])
-                .with_min_inner_size([448.0, 390.0])
-                .with_icon(egui::IconData {
-                    rgba: icon.as_raw().clone(),
-                    width: icon.width(),
-                    height: icon.height(),
-                }),
+                .with_min_inner_size([448.0, 390.0]),
         )?);
+        let load_icon = |size: f64| {
+            let side = (size * window.scale_factor()).round() as u32;
+            Icon::from_resource(WINDOWS_ICON_ID, Some(PhysicalSize::new(side, side)))
+        };
+        window.set_window_icon(Some(load_icon(16.0)?));
+        window.set_taskbar_icon(Some(load_icon(32.0)?));
         window.set_undecorated_shadow(true);
         let input = egui_winit::State::new(
             ctx.clone(),
